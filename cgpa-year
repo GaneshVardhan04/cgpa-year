@@ -1,0 +1,701 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CGPA Ledger — Year-wise CGPA Calculator</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,500;0,9..144,600;0,9..144,700;1,9..144,500&family=IBM+Plex+Mono:wght@400;500;600&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --ink-navy: #16233F;
+    --ink-navy-deep: #0C1728;
+    --parchment: #F1E8D2;
+    --parchment-shade: #E6D8B4;
+    --ink: #26221A;
+    --ink-soft: #5B5644;
+    --brass: #B6912E;
+    --brass-deep: #8C6C1F;
+    --red-ink: #A23B2A;
+    --line: rgba(38,34,26,0.14);
+    --font-display: 'Fraunces', serif;
+    --font-mono: 'IBM Plex Mono', monospace;
+    --font-sans: 'Inter', sans-serif;
+    --radius: 3px;
+  }
+
+  *{ box-sizing: border-box; }
+
+  html{ scroll-behavior: smooth; }
+
+  body{
+    margin:0;
+    min-height:100vh;
+    font-family: var(--font-sans);
+    color: var(--ink);
+    background:
+      radial-gradient(ellipse at top, #1B2C4F 0%, var(--ink-navy) 45%, var(--ink-navy-deep) 100%);
+    padding: clamp(20px, 5vw, 64px) 16px;
+    display:flex;
+    justify-content:center;
+  }
+
+  /* ---------- Ledger book shell ---------- */
+  .ledger{
+    width:100%;
+    max-width: 760px;
+    background: var(--parchment);
+    background-image: repeating-linear-gradient(
+      to bottom,
+      transparent 0px, transparent 31px,
+      var(--line) 32px
+    );
+    background-position: 0 132px;
+    border-radius: var(--radius);
+    box-shadow:
+      0 30px 60px -20px rgba(0,0,0,0.55),
+      0 2px 0 var(--brass-deep),
+      0 0 0 1px rgba(0,0,0,0.15);
+    position:relative;
+    overflow:hidden;
+  }
+
+  .ledger::before, .ledger::after{
+    content:"";
+    position:absolute;
+    width:26px; height:26px;
+    background: var(--brass);
+    opacity:0.9;
+    z-index:2;
+  }
+  .ledger::before{ top:0; left:0; clip-path: polygon(0 0, 100% 0, 0 100%); }
+  .ledger::after{ bottom:0; right:0; clip-path: polygon(100% 100%, 0 100%, 100% 0); }
+
+  .ledger__cover{
+    padding: 42px 40px 28px;
+    border-bottom: 1px solid var(--line);
+    position:relative;
+  }
+
+  .seal-mini{
+    position:absolute;
+    top: 40px; right: 40px;
+    width:40px; height:40px;
+    border:1.5px solid var(--brass-deep);
+    border-radius:50%;
+    display:flex; align-items:center; justify-content:center;
+    color:var(--brass-deep);
+    font-size:16px;
+    transform: rotate(-8deg);
+  }
+
+  .eyebrow{
+    font-family: var(--font-mono);
+    font-size: 11px;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: var(--red-ink);
+    margin: 0 0 10px;
+  }
+
+  h1{
+    font-family: var(--font-display);
+    font-weight: 600;
+    font-size: clamp(32px, 5vw, 44px);
+    line-height: 1.05;
+    margin: 0 0 10px;
+    color: var(--ink-navy);
+    max-width: 80%;
+  }
+
+  .lede{
+    font-size: 14.5px;
+    line-height:1.6;
+    color: var(--ink-soft);
+    max-width: 46ch;
+    margin:0;
+  }
+
+  /* ---------- Body / margin-rule layout ---------- */
+  .ledger__body{
+    position:relative;
+    padding: 30px 40px 40px 96px;
+  }
+
+  .ledger__body::before{
+    content:"";
+    position:absolute;
+    top:0; bottom:0;
+    left:56px;
+    width:1.5px;
+    background: var(--red-ink);
+    opacity:0.55;
+  }
+
+  .card{
+    position:relative;
+    margin-bottom: 34px;
+  }
+
+  .section-label{
+    position:absolute;
+    left:-88px;
+    top:2px;
+    width:76px;
+    text-align:right;
+    font-family: var(--font-mono);
+    font-size: 10.5px;
+    letter-spacing:0.04em;
+    color: var(--brass-deep);
+    line-height:1.4;
+    margin:0;
+  }
+
+  .section-title{
+    font-family: var(--font-display);
+    font-weight:600;
+    font-size: 19px;
+    color: var(--ink-navy);
+    margin: 0 0 18px;
+  }
+
+  /* ---------- Fields ---------- */
+  .field-row{
+    display:flex;
+    gap: 22px;
+    flex-wrap: wrap;
+  }
+
+  .field{
+    flex: 1 1 200px;
+    display:flex;
+    flex-direction:column;
+    gap:8px;
+  }
+
+  label{
+    font-size: 12px;
+    font-weight:600;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--ink-navy);
+  }
+
+  select, input[type="number"]{
+    font-family: var(--font-mono);
+    font-size: 14.5px;
+    color: var(--ink);
+    background: transparent;
+    border: none;
+    border-bottom: 1.5px solid var(--ink-soft);
+    padding: 8px 2px;
+    outline: none;
+    transition: border-color .15s ease, background .15s ease;
+    -webkit-appearance:none;
+    appearance:none;
+    border-radius:0;
+  }
+
+  select{
+    background-image: linear-gradient(45deg, transparent 50%, var(--ink-soft) 50%), linear-gradient(135deg, var(--ink-soft) 50%, transparent 50%);
+    background-position: calc(100% - 8px) 14px, calc(100% - 3px) 14px;
+    background-size: 5px 5px, 5px 5px;
+    background-repeat: no-repeat;
+    padding-right: 22px;
+  }
+
+  select:focus, input[type="number"]:focus{
+    border-color: var(--brass-deep);
+    background-color: rgba(182,145,46,0.06);
+  }
+
+  select:focus-visible, input:focus-visible, button:focus-visible{
+    outline: 2px solid var(--red-ink);
+    outline-offset: 2px;
+  }
+
+  /* ---------- Year / semester records ---------- */
+  .year-block{ margin-bottom: 22px; }
+  .year-block:last-child{ margin-bottom: 0; }
+
+  .year-title{
+    display:flex; align-items:center; gap:10px;
+    font-family: var(--font-display);
+    font-weight:600;
+    font-size:16px;
+    color: var(--ink-navy);
+    margin: 0 0 12px;
+  }
+
+  .year-num{
+    font-family: var(--font-mono);
+    font-size: 11px;
+    color: var(--parchment);
+    background: var(--ink-navy);
+    padding: 3px 6px;
+    border-radius: 2px;
+    letter-spacing:0.03em;
+  }
+
+  .sem-rows{ display:flex; flex-direction:column; }
+
+  .sem-row{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:16px;
+    padding: 10px 0;
+    border-bottom: 1px dashed var(--line);
+  }
+
+  .sem-meta{ display:flex; flex-direction:column; gap:2px; }
+  .sem-name{ font-size:14px; font-weight:600; color:var(--ink); }
+  .sem-credits{ font-family: var(--font-mono); font-size:11.5px; color: var(--ink-soft); }
+
+  .sgpa-input{
+    width: 96px;
+    text-align:right;
+    flex-shrink:0;
+  }
+  .sgpa-input::placeholder{ color: rgba(38,34,26,0.3); }
+
+  /* ---------- Buttons ---------- */
+  .actions{
+    display:flex;
+    gap:14px;
+    margin-top: 26px;
+    flex-wrap:wrap;
+  }
+
+  .btn-stamp{
+    font-family: var(--font-sans);
+    font-weight:700;
+    font-size: 13px;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--parchment);
+    background: var(--ink-navy);
+    border: none;
+    padding: 14px 26px;
+    border-radius: var(--radius);
+    cursor:pointer;
+    transition: transform .12s ease, background .15s ease;
+  }
+  .btn-stamp:hover{ background: #0C1728; }
+  .btn-stamp:active{ transform: scale(0.97); }
+
+  .btn-ghost{
+    font-family: var(--font-sans);
+    font-weight:600;
+    font-size: 13px;
+    letter-spacing: 0.04em;
+    color: var(--red-ink);
+    background: transparent;
+    border: 1.5px solid var(--red-ink);
+    padding: 13px 20px;
+    border-radius: var(--radius);
+    cursor:pointer;
+    transition: background .15s ease, color .15s ease;
+  }
+  .btn-ghost:hover{ background: var(--red-ink); color: var(--parchment); }
+
+  /* ---------- Result: stamp + summary ---------- */
+  .result-card{
+    display:flex;
+    align-items:center;
+    gap: 34px;
+    flex-wrap: wrap;
+    padding-top: 8px;
+  }
+
+  .stamp{
+    position:relative;
+    width: 176px; height:176px;
+    flex-shrink:0;
+    transform: rotate(-6deg);
+    opacity:1;
+  }
+
+  .stamp.stamp-in{
+    animation: stampIn .55s cubic-bezier(.2,.8,.3,1.2) both;
+  }
+
+  @keyframes stampIn{
+    0%{ opacity:0; transform: scale(2.4) rotate(-20deg); }
+    55%{ opacity:1; transform: scale(0.94) rotate(-4deg); }
+    100%{ opacity:1; transform: scale(1) rotate(-6deg); }
+  }
+
+  .stamp__ring{ width:100%; height:100%; display:block; }
+  .stamp__outer{ fill:none; stroke: var(--red-ink); stroke-width:2.5; opacity:0.85; }
+  .stamp__inner{ fill:none; stroke: var(--red-ink); stroke-width:1; stroke-dasharray:2 3; opacity:0.7; }
+  .stamp__ringtext{
+    font-family: var(--font-mono);
+    font-size: 8.4px;
+    letter-spacing: 0.12em;
+    fill: var(--red-ink);
+  }
+
+  .stamp__center{
+    position:absolute;
+    inset:0;
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    justify-content:center;
+    text-align:center;
+    gap:2px;
+  }
+
+  .stamp__value{
+    font-family: var(--font-display);
+    font-weight:700;
+    font-size: 40px;
+    color: var(--red-ink);
+    line-height:1;
+  }
+
+  .stamp__class{
+    font-family: var(--font-mono);
+    font-size: 9.5px;
+    letter-spacing:0.05em;
+    text-transform:uppercase;
+    color: var(--red-ink);
+    max-width: 90px;
+  }
+
+  .year-summary{ flex:1 1 220px; min-width: 220px; }
+.year-summary h3{
+    font-family: var(--font-mono);
+    font-size: 11px;
+    letter-spacing:0.08em;
+    text-transform:uppercase;
+    color: var(--brass-deep);
+    margin: 0 0 10px;
+  }
+  table{ width:100%; border-collapse: collapse; }
+  table td{
+    font-family: var(--font-mono);
+    font-size: 13px;
+    padding: 7px 0;
+    border-bottom: 1px dashed var(--line);
+  }
+  table td:last-child{ text-align:right; font-weight:600; color: var(--ink-navy); }
+
+  .percentage-block{
+    grid-column: 1 / -1;
+    width:100%;
+    display:flex;
+    align-items:baseline;
+    justify-content:space-between;
+    gap:16px;
+    flex-wrap:wrap;
+    margin-top: 6px;
+    padding: 14px 16px;
+    border: 1.5px solid var(--brass-deep);
+    border-left: 4px solid var(--brass-deep);
+    background: rgba(182,145,46,0.08);
+  }
+  .percentage-block .p-label{
+    font-family: var(--font-mono);
+    font-size: 11px;
+    letter-spacing:0.08em;
+    text-transform:uppercase;
+    color: var(--brass-deep);
+  }
+  .percentage-block .p-value{
+    font-family: var(--font-display);
+    font-weight:700;
+    font-size: 26px;
+    color: var(--ink-navy);
+    line-height:1;
+  }
+  .percentage-block .p-formula{
+    font-size: 11px;
+    color: var(--ink-soft);
+    font-family: var(--font-mono);
+  }
+
+  .disclaimer{
+    grid-column: 1 / -1;
+    width:100%;
+    font-size: 11.5px;
+    color: var(--ink-soft);
+    margin-top: 18px;
+    line-height:1.5;
+  }
+
+  /* ---------- Footer ---------- */
+  .ledger__footer{
+    padding: 18px 40px 28px 96px;
+    border-top: 1px solid var(--line);
+  }
+  .ledger__footer p{
+    margin:0;
+    font-size: 11.5px;
+    color: var(--ink-soft);
+    font-family: var(--font-mono);
+  }
+
+  /* ---------- Responsive ---------- */
+  @media (max-width: 680px){
+    .ledger__body{ padding: 26px 22px 34px; }
+    .ledger__body::before{ display:none; }
+    .card{ margin-bottom: 30px; }
+    .section-label{
+      position:static;
+      width:auto;
+      text-align:left;
+      display:block;
+      margin-bottom:8px;
+    }
+    .ledger__cover{ padding: 32px 22px 24px; }
+    .seal-mini{ top:24px; right:22px; }
+    h1{ max-width:100%; }
+    .ledger__footer{ padding: 16px 22px 24px; }
+    .result-card{ gap:24px; }
+  }
+
+  @media (prefers-reduced-motion: reduce){
+    html{ scroll-behavior:auto; }
+    .stamp.stamp-in{ animation: none; }
+  }
+
+  [hidden]{ display:none !important; }
+</style>
+</head>
+<body>
+
+<main class="ledger">
+
+  <header class="ledger__cover">
+    <div class="seal-mini" aria-hidden="true">&#10022;</div>
+    <p class="eyebrow">Registrar's Office &middot; Cumulative Record</p>
+    <h1>CGPA Ledger</h1>
+    <p class="lede">Enter your semester-wise SGPA, sorted by year, and this ledger tallies your cumulative grade point average against your credit load.</p>
+  </header>
+
+  <div class="ledger__body">
+
+    <section class="card" aria-labelledby="setup-heading">
+      <p class="section-label">01 &mdash; Setup</p>
+      <h2 id="setup-heading" class="section-title">Entry details</h2>
+      <div class="field-row">
+        <div class="field">
+          <label for="studentType">Admission type</label>
+          <select id="studentType">
+            <option value="regular">Regular entry</option>
+            <option value="lateral">Lateral entry (from 2nd year)</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="years">Years completed</label>
+          <select id="years">
+            <option value="">--Select--</option>
+          </select>
+        </div>
+      </div>
+    </section>
+
+    <section class="card" id="inputsSection" hidden aria-labelledby="records-heading">
+      <p class="section-label">02 &mdash; Records</p>
+      <h2 id="records-heading" class="section-title">Semester SGPA</h2>
+      <form id="sgpaForm" novalidate>
+        <div id="inputs"></div>
+        <div class="actions">
+          <button type="submit" class="btn-stamp">Calculate CGPA</button>
+          <button type="button" class="btn-ghost" id="resetBtn">Reset</button>
+        </div>
+      </form>
+    </section>
+
+    <section class="card result-card" id="resultCard" hidden aria-live="polite" aria-labelledby="result-heading">
+      <p class="section-label" style="position:static; margin-bottom:-8px;" id="result-heading">03 &mdash; Result</p>
+      <div class="stamp" id="stampEl">
+        <svg class="stamp__ring" viewBox="0 0 220 220" aria-hidden="true">
+          <defs>
+            <path id="ringPath" d="M 110,110 m -86,0 a 86,86 0 1,1 172,0 a 86,86 0 1,1 -172,0" />
+          </defs>
+          <circle cx="110" cy="110" r="100" class="stamp__outer" />
+          <circle cx="110" cy="110" r="70" class="stamp__inner" />
+          <text class="stamp__ringtext">
+            <textPath href="#ringPath" startOffset="2%">ESTIMATED CGPA &middot; FOR REFERENCE ONLY &middot; ESTIMATED CGPA &middot; FOR REFERENCE ONLY &middot;</textPath>
+          </text>
+        </svg>
+        <div class="stamp__center">
+          <span class="stamp__value" id="cgpaValue">0.00</span>
+          <span class="stamp__class" id="cgpaClass">&mdash;</span>
+        </div>
+      </div>
+
+<div class="year-summary">
+        <h3>Year-wise average</h3>
+        <table>
+          <tbody id="yearTableBody"></tbody>
+        </table>
+      </div>
+
+      <div class="percentage-block">
+        <span class="p-label">Equivalent Percentage</span>
+        <span class="p-value" id="percentageValue">--</span>
+        <span class="p-formula">(CGPA &#8722; 0.75) &#215; 10</span>
+      </div>
+
+      <p class="disclaimer">Classification bands shown are indicative only &mdash; always confirm the grading policy with your university's official transcript.</p>
+    </section>
+
+  </div>
+
+  <footer class="ledger__footer">
+    <p>Figures are estimates for personal tracking &mdash; not an official academic document.</p>
+  </footer>
+
+</main>
+
+<script>
+  const credits = {
+    1: 19.5, 2: 19.5,
+    3: 21.5, 4: 21.5,
+    5: 21.5, 6: 21.5,
+    7: 23,   8: 12
+  };
+
+  const semesterLabels = {
+    1: '1-1 (1st Sem)', 2: '1-2 (2nd Sem)',
+    3: '2-1 (3rd Sem)', 4: '2-2 (4th Sem)',
+    5: '3-1 (5th Sem)', 6: '3-2 (6th Sem)',
+    7: '4-1 (7th Sem)', 8: '4-2 (8th Sem)'
+  };
+
+  const yearSemesters = { 1: [1,2], 2: [3,4], 3: [5,6], 4: [7,8] };
+  const yearLabels = { 1: '1st Year', 2: '2nd Year', 3: '3rd Year', 4: '4th Year' };
+
+  const studentTypeEl = document.getElementById('studentType');
+  const yearsEl = document.getElementById('years');
+  const inputsSection = document.getElementById('inputsSection');
+  const inputsEl = document.getElementById('inputs');
+  const resultCard = document.getElementById('resultCard');
+  const form = document.getElementById('sgpaForm');
+
+  function startYearFor(type){ return type === 'lateral' ? 2 : 1; }
+
+  function populateYears(){
+    const startYear = startYearFor(studentTypeEl.value);
+    const prev = yearsEl.value;
+    yearsEl.innerHTML = '<option value="">--Select--</option>';
+    for (let y = startYear; y <= 4; y++){
+      yearsEl.innerHTML += `<option value="${y}">${yearLabels[y]}</option>`;
+    }
+    yearsEl.value = (prev && Number(prev) >= startYear) ? prev : '';
+    buildInputs();
+  }
+
+  function buildInputs(){
+    const startYear = startYearFor(studentTypeEl.value);
+    const years = yearsEl.value;
+
+    inputsEl.innerHTML = '';
+    resultCard.hidden = true;
+
+    if (!years){ inputsSection.hidden = true; return; }
+    inputsSection.hidden = false;
+
+    for (let y = startYear; y <= Number(years); y++){
+      const block = document.createElement('div');
+      block.className = 'year-block';
+
+      const title = document.createElement('h3');
+      title.className = 'year-title';
+      title.innerHTML = `<span class="year-num">${String(y).padStart(2,'0')}</span>${yearLabels[y]}`;
+      block.appendChild(title);
+
+      const rows = document.createElement('div');
+      rows.className = 'sem-rows';
+      yearSemesters[y].forEach(sem => {
+        rows.innerHTML += `
+          <div class="sem-row">
+            <div class="sem-meta">
+              <span class="sem-name">${semesterLabels[sem]}</span>
+              <span class="sem-credits">${credits[sem]} credits</span>
+            </div>
+            <input class="sgpa-input" type="number" id="sgpa_${sem}" name="sgpa_${sem}"
+                   placeholder="0.00" step="0.01" min="0" max="10" required>
+          </div>`;
+      });
+      block.appendChild(rows);
+      inputsEl.appendChild(block);
+    }
+  }
+
+  function classify(cgpa){
+    if (cgpa >= 8.5) return 'First Class with Distinction';
+    if (cgpa >= 7.5) return 'First Class';
+    if (cgpa >= 6.5) return 'Second Class';
+    return 'Pass Class';
+  }
+
+function showResult(cgpa, yearAverages){
+    document.getElementById('cgpaValue').textContent = cgpa.toFixed(2);
+    document.getElementById('cgpaClass').textContent = classify(cgpa);
+
+    const percentage = (cgpa - 0.75) * 10;
+    document.getElementById('percentageValue').textContent = percentage.toFixed(2) + '%';
+
+    const tbody = document.getElementById('yearTableBody');
+    tbody.innerHTML = '';
+    yearAverages.forEach(({ year, avg }) => {
+      tbody.innerHTML += `<tr><td>${yearLabels[year]}</td><td>${avg.toFixed(2)}</td></tr>`;
+    });
+
+    resultCard.hidden = false;
+    const stampEl = document.getElementById('stampEl');
+    stampEl.classList.remove('stamp-in');
+    void stampEl.offsetWidth;
+    stampEl.classList.add('stamp-in');
+
+    resultCard.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  }
+
+  form.addEventListener('submit', function(e){
+    e.preventDefault();
+    const startYear = startYearFor(studentTypeEl.value);
+    const years = Number(yearsEl.value);
+    if (!years) return;
+
+    let totalPoints = 0, totalCredits = 0;
+    const yearAverages = [];
+
+    for (let y = startYear; y <= years; y++){
+      let yPoints = 0, yCredits = 0;
+      yearSemesters[y].forEach(sem => {
+        const val = parseFloat(document.getElementById(`sgpa_${sem}`).value);
+        const c = credits[sem];
+        if (!isNaN(val)){
+          yPoints += val * c;
+          yCredits += c;
+        }
+      });
+      totalPoints += yPoints;
+      totalCredits += yCredits;
+      yearAverages.push({ year: y, avg: yCredits ? yPoints / yCredits : 0 });
+    }
+
+    if (totalCredits === 0) return;
+    showResult(totalPoints / totalCredits, yearAverages);
+  });
+
+  document.getElementById('resetBtn').addEventListener('click', function(){
+    form.reset();
+    studentTypeEl.value = 'regular';
+    populateYears();
+  });
+
+  studentTypeEl.addEventListener('change', populateYears);
+  yearsEl.addEventListener('change', buildInputs);
+
+  populateYears();
+</script>
+
+</body>
+</html>
